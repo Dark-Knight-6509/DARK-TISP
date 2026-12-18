@@ -1,0 +1,170 @@
+{
+  "first_login_forces_mfa": true,
+  "skip_mfa_setup": 401,
+  "create_user": 201,
+  "mfa_replace_refused": 409,
+  "mfa_login_without_code": true,
+  "mfa_login_wrong_code": 401,
+  "mfa_login_with_code": 200,
+  "bulk": {
+    "ingested": 8,
+    "format": "csv"
+  },
+  "sensitive_submit": 201,
+  "at_rest": {
+    "sensitive_context": "gcm$M+V5BEpIhruP+VN5aSyCC86djOnFMZViCXedIdQR...",
+    "mfa_secret": "gcm$4DIVa89Z47Ma1QarPXWArL6Tb0RcOgBB6p905R5q...",
+    "plaintext_found": false
+  },
+  "rbac": {
+    "Read indicators": {
+      "viewer": 200,
+      "contributor": 200,
+      "analyst": 200,
+      "admin": 200
+    },
+    "Submit indicator": {
+      "viewer": 403,
+      "contributor": 201,
+      "analyst": 201,
+      "admin": 201
+    },
+    "Run analysis": {
+      "viewer": 403,
+      "contributor": 403,
+      "analyst": 200,
+      "admin": 200
+    },
+    "Export STIX": {
+      "viewer": 403,
+      "contributor": 403,
+      "analyst": 200,
+      "admin": 200
+    },
+    "Manage users": {
+      "viewer": 403,
+      "contributor": 403,
+      "analyst": 403,
+      "admin": 200
+    },
+    "Read audit log": {
+      "viewer": 403,
+      "contributor": 403,
+      "analyst": 403,
+      "admin": 200
+    }
+  },
+  "stats": {
+    "total_indicators": 20,
+    "total_events": 1,
+    "by_type": {
+      "ip-addr": 7,
+      "domain": 4,
+      "md5": 2,
+      "url": 2,
+      "email-addr": 2,
+      "cve": 2,
+      "sha256": 1
+    },
+    "by_tlp": {
+      "amber": 8,
+      "green": 8,
+      "red": 1,
+      "white": 3
+    },
+    "top_tags": {
+      "phishing": 6,
+      "c2": 4,
+      "apt": 3,
+      "malware": 3,
+      "critical": 3,
+      "exploit": 2,
+      "scan": 2,
+      "trojan": 1
+    },
+    "threat_buckets": {
+      "low (0-39)": 3,
+      "medium (40-69)": 4,
+      "high (70-100)": 13
+    },
+    "high_threat_count": 13
+  },
+  "correlations": 30,
+  "correlation_reasons": {
+    "shared tags": 29,
+    "same parent domain": 1
+  },
+  "accounts": {
+    "total": 6,
+    "with_mfa": 6
+  },
+  "by_org": {
+    "DEMO-SOC": 6,
+    "PARTNER-A": 4,
+    "PARTNER-B": 10
+  },
+  "viewer_sees_red_from_other_org": 1,
+  "stix_objects": 11,
+  "stix_sample": {
+    "type": "indicator",
+    "spec_version": "2.1",
+    "id": "indicator--7ef73cbc-c517-4d37-83bc-0871bc51a7f4",
+    "created": "2026-12-17T18:19:01.553892Z",
+    "modified": "2026-12-17T18:19:01.553892Z",
+    "name": "Phishing kit host",
+    "description": "Phishing kit host",
+    "pattern": "[domain-name:value = 'cdn.invoice-portal.example']",
+    "pattern_type": "stix",
+    "pattern_version": "2.1",
+    "valid_from": "2026-12-17T18:17:58.879654Z",
+    "labels": [
+      "phishing"
+    ],
+    "confidence": 45,
+    "object_marking_refs": [
+      "marking-definition--34098fce-860f-48ae-8e50-ebd3cc5e41da"
+    ]
+  },
+  "taxii": {
+    "status": 200,
+    "content_type": "application/stix+json;version=2.1",
+    "objects": 19,
+    "login_needed": false,
+    "email_redacted": false
+  },
+  "suricata": {
+    "rules": 8,
+    "sample": [
+      "alert dns any any -> any any (msg:\"DARK-TISP domain malicious-update.example\"; dns.query; content:\"malicious-update.example\"; nocase; sid:9000000; rev:1;)",
+      "alert dns any any -> any any (msg:\"DARK-TISP domain login.malicious-update.example\"; dns.query; content:\"login.malicious-update.example\"; nocase; sid:9000001; rev:1;)",
+      "alert ip any any -> 45.133.1.10 any (msg:\"DARK-TISP ip-addr 45.133.1.10\"; sid:9000002; rev:1; classtype:trojan-activity;)"
+    ]
+  },
+  "splunk": {
+    "rows": 11,
+    "sample": [
+      "value,type,threat_score,tlp,tags",
+      "malicious-update.example,domain,99.0,green,malware|trojan",
+      "login.malicious-update.example,domain,79.0,green,phishing",
+      "ceo-fraud@scam.example,email-addr,73.0,green,phishing|bec"
+    ]
+  },
+  "soar": {
+    "indicator_count": 11,
+    "sample_source": "anon-f660dd1f3ac2b172"
+  },
+  "push_misp": 500,
+  "monitoring": {
+    "window_hours": 24,
+    "events": 45,
+    "alerts": 1,
+    "warnings": 9,
+    "failed_logins": 5
+  },
+  "volume": {
+    "ingested": 2000,
+    "ingest_s": 4.6,
+    "search_ms": 31,
+    "analysis_s": 8.7
+  }
+}

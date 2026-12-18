@@ -1,0 +1,66 @@
+# DARK-TISP integration ecosystem (reference stack).
+#
+# These are the recommended open-source CTI platforms DARK-TISP bridges to.
+# They are resource-heavy, so bring them up selectively with profiles:
+#
+#   docker compose -f docker-compose.integrations.yml --profile misp up -d
+#   docker compose -f docker-compose.integrations.yml --profile opencti up -d
+#   docker compose -f docker-compose.integrations.yml --profile thehive up -d
+#   docker compose -f docker-compose.integrations.yml --profile elk up -d
+#
+# After each platform is healthy, copy its URL + API key into DARK-TISP .env
+# (MISP_URL/MISP_KEY, OPENCTI_URL/OPENCTI_TOKEN, THEHIVE_URL/THEHIVE_API_KEY,
+# ELASTIC_URL/ELASTIC_API_KEY) and restart dark-tisp.
+#
+# NOTE: upstream projects ship their own full compose files and setup scripts;
+# use those for production. The definitions below are minimal starting points.
+services:
+  # --- MISP ---------------------------------------------------------------
+  misp:
+    image: ghcr.io/misp/misp-docker/misp-core:latest
+    profiles: ["misp"]
+    environment:
+      BASE_URL: "https://localhost:8443"
+    ports:
+      - "8443:443"
+    # See https://github.com/MISP/misp-docker for the complete stack
+    # (misp-modules, db, redis). This single service is a placeholder entry point.
+
+  # --- OpenCTI ------------------------------------------------------------
+  opencti:
+    image: opencti/platform:6.4.9
+    profiles: ["opencti"]
+    environment:
+      APP__ADMIN__EMAIL: admin@opencti.local
+      APP__ADMIN__PASSWORD: ${OPENCTI_ADMIN_PASSWORD:-change-me}
+      APP__ADMIN__TOKEN: ${OPENCTI_TOKEN:-change-me-uuid}
+    ports:
+      - "8081:8080"
+    # Full stack (elasticsearch, redis, minio, rabbitmq, workers) at
+    # https://github.com/OpenCTI-Platform/docker
+
+  # --- TheHive + Cortex ---------------------------------------------------
+  thehive:
+    image: strangebee/thehive:5.2
+    profiles: ["thehive"]
+    ports:
+      - "9000:9000"
+    # Cortex analyzers & Cassandra/Elasticsearch backends per
+    # https://docs.strangebee.com/thehive/
+
+  # --- Elastic Stack (ELK) ------------------------------------------------
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.0
+    profiles: ["elk"]
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:-change-me}
+    ports:
+      - "9200:9200"
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.17.0
+    profiles: ["elk"]
+    depends_on: [elasticsearch]
+    ports:
+      - "5601:5601"

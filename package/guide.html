@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>DARK-TISP Installation Guide</title>
+<style>
+@page { size: A4; margin: 14mm 18mm; }
+body { font: 11.5pt/1.5 Calibri, "Segoe UI", sans-serif; color: #1a2238; margin: 0; }
+h1 { font: 700 30pt/1.15 Cambria, serif; margin: 0 0 4pt; color: #14213d; }
+.sub { font-size: 14pt; color: #55607d; margin: 0 0 18pt; }
+h2 { font: 700 18pt/1.2 Cambria, serif; color: #14213d; margin: 22pt 0 6pt; break-after: avoid; }
+h3 { font-size: 13pt; margin: 14pt 0 4pt; break-after: avoid; }
+p { margin: 0 0 8pt; } ol, ul { margin: 0 0 8pt; padding-left: 20pt; } li { margin-bottom: 4pt; }
+code { font: 10.5pt Consolas, monospace; background: #eef1f8; padding: 1pt 4pt; border-radius: 3pt; }
+pre { font: 10.5pt/1.45 Consolas, monospace; background: #14213d; color: #e8edff; padding: 9pt 12pt; border-radius: 6pt; margin: 4pt 0 10pt; white-space: pre-wrap; break-inside: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 10pt; break-inside: avoid; }
+th { background: #e3e8f5; text-align: left; } th, td { padding: 5pt 8pt; border: 0.75pt solid #c5cde0; vertical-align: top; }
+img { border-radius: 6pt; display: block; margin: 6pt 0 10pt; }
+.note { background: #fff5dc; border-radius: 6pt; padding: 8pt 12pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.note p:last-child { margin: 0; }
+.tight li { margin-bottom: 1pt; }
+.page { break-before: page; margin-top: 0; }
+.side { display: flex; gap: 18pt; align-items: flex-start; break-inside: avoid; } .side > div { flex: 1; } .side > div:last-child { flex: 0 0 35%; } .side img { margin: 0; }
+</style></head><body>
+<h1>DARK-TISP</h1>
+<p class="sub">Installation guide for Windows</p>
+
+<h2>1. What you need</h2>
+<ul>
+<li>A computer with Windows 10 or 11 and an internet connection</li>
+<li>Python 3.10 or later</li>
+<li>An Android phone with the Aegis app, for the sign-in codes. Other phones can use any app that supports TOTP codes.</li>
+</ul>
+<h3>Install Python</h3>
+<ol>
+<li>Open <code>https://www.python.org/downloads/</code> and download Python.</li>
+<li>Run the file. Select <b>Add Python to PATH</b>, then click <b>Install Now</b>.</li>
+</ol>
+<p>Skip this if Python is already installed. The installer checks it for you.</p>
+
+<h2>2. Extract the zip file</h2>
+<ol>
+<li>Right-click <b>DARK-TISP.zip</b> and choose <b>Extract All</b>.</li>
+<li>Choose where to keep the tool, for example <code>D:\</code>, and click <b>Extract</b>.</li>
+<li>Open the extracted <b>DARK-TISP</b> folder.</li>
+</ol>
+<div class="note"><p><b>Important:</b> do not run the installer from inside the zip file. Extract it first.</p></div>
+
+<h2>3. Run the installer</h2>
+<ol>
+<li>Double-click <b>install.py</b>.</li>
+<li>Wait until it says <b>DARK-TISP is installed</b>. This can take a few minutes.</li>
+<li>The tool starts, and the sign-in page opens in your browser.</li>
+</ol>
+<p>The installer does five things:</p>
+<ol class="tight">
+<li>Checks that Python is installed</li>
+<li>Creates a separate Python environment in the folder</li>
+<li>Downloads and installs the packages in <code>requirements.txt</code></li>
+<li>Creates the settings file <code>.env</code> with new secret keys</li>
+<li>Adds the default accounts and example data</li>
+</ol>
+<div class="note"><p>If a double-click does not start the installer, click the address bar of the folder, type <code>powershell</code> and press Enter. Then type <code>python install.py</code> and press Enter.</p></div>
+
+<h2 class="page">4. Sign in for the first time</h2>
+<p>If the page does not open, go to <code>http://localhost:8080/ui</code>. The tool uses another port, such as 8090, when 8080 is busy. It shows the address in its window.</p>
+<img src="img/login.png" style="width:56%" alt="DARK-TISP sign-in page">
+<p>Use one of the default accounts. Start with <b>admin</b>.</p>
+<table>
+<tr><th>User name</th><th>Password</th><th>What it can do</th></tr>
+<tr><td><code>admin</code></td><td><code>Admin!Passw0rd!</code></td><td>Everything, including users and the activity log</td></tr>
+<tr><td><code>analyst</code></td><td><code>Analyst!Passw0rd!</code></td><td>Read, submit, analyze and export data</td></tr>
+<tr><td><code>contributor</code></td><td><code>Contrib!Passw0rd!</code></td><td>Read and submit data</td></tr>
+<tr><td><code>viewer</code></td><td><code>Viewer!Passw0rd!</code></td><td>Read data</td></tr>
+</table>
+<div class="note"><p><b>For testing only.</b> Everyone who has this guide knows these passwords. Before real use, create new accounts and disable these on the API page, <code>http://localhost:8080/docs</code>.</p></div>
+
+<h2 class="page">5. Set up MFA with Aegis</h2>
+<p>Every account needs a 6-digit code from your phone. You set this up once for each account.</p>
+<div class="side"><div>
+<ol>
+<li>Install <b>Aegis Authenticator</b> from Google Play or F-Droid. Open it and set a password.</li>
+<li>Sign in to DARK-TISP. A QR code appears.</li>
+<li>In Aegis, tap <b>+</b> and choose <b>Scan QR code</b>.</li>
+<li>Point the phone at the screen, then save the entry.</li>
+<li>Type the 6-digit code on the page and click <b>Turn on MFA</b>.</li>
+<li>The dashboard opens.</li>
+</ol>
+<p>Log out and repeat for the other accounts. After this, every sign-in asks for the current code from Aegis.</p>
+<p>You have 10 minutes to finish. The code in this picture is only an example.</p>
+</div><div><img src="img/mfa.png" style="width:100%" alt="MFA setup page with a QR code"></div></div>
+<h3>The dashboard after sign-in</h3>
+<img src="img/dashboard.png" style="width:78%" alt="DARK-TISP dashboard">
+
+<h2 class="page">6. Start and stop the tool</h2>
+<p>The tool does not start by itself after the computer restarts. To start it, open the <b>DARK-TISP</b> folder and double-click <b>dark-tisp.py</b>. The sign-in page opens in your browser.</p>
+<p>For the other commands:</p>
+<ol>
+<li>Open the <b>DARK-TISP</b> folder.</li>
+<li>Click the address bar at the top, type <code>powershell</code> and press Enter.</li>
+<li>Type one of these commands:</li>
+</ol>
+<table>
+<tr><th style="width:46%">Command</th><th>What it does</th></tr>
+<tr><td><code>python dark-tisp.py start</code></td><td>Starts the tool</td></tr>
+<tr><td><code>python dark-tisp.py open</code></td><td>Opens it in the browser</td></tr>
+<tr><td><code>python dark-tisp.py status</code></td><td>Shows if it is running, and who has set up MFA</td></tr>
+<tr><td><code>python dark-tisp.py stop</code></td><td>Stops the tool</td></tr>
+<tr><td><code>python dark-tisp.py reset-mfa admin</code></td><td>Resets MFA for an account, for example after losing a phone</td></tr>
+</table>
+
+<h2>7. Problems and solutions</h2>
+<table>
+<tr><th style="width:38%">Problem</th><th>What to do</th></tr>
+<tr><td>Python was not found</td><td>Install Python, select <b>Add Python to PATH</b>, and run <code>install.py</code> again.</td></tr>
+<tr><td>A file is missing</td><td>Extract the whole zip file first. Then run <code>install.py</code> from the extracted folder.</td></tr>
+<tr><td>The packages could not be installed</td><td>Check the internet connection and run <code>install.py</code> again.</td></tr>
+<tr><td>The port is in use</td><td>Choose another port, for example <code>python dark-tisp.py start 8200</code>. Then open <code>http://localhost:8200/ui</code>.</td></tr>
+<tr><td>The MFA code is not accepted</td><td>Use the newest code, and set the phone time to automatic.</td></tr>
+<tr><td>The account is locked</td><td>Wait ten minutes and try again.</td></tr>
+<tr><td>The charts are empty</td><td>Check the internet connection. The charts need it.</td></tr>
+</table>
+<p>You can run <code>install.py</code> again at any time. It keeps your settings, accounts and data.</p>
+
+<h2 class="page">8. Install by hand</h2>
+<p>Use these steps only if the installer does not work. Open PowerShell in the <b>DARK-TISP</b> folder as shown in section 6, and run:</p>
+<pre>python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env
+python dark-tisp.py keygen
+notepad .env</pre>
+<p>In Notepad, replace the lines that start with <code>DARKTISP_JWT_SECRET=</code> and <code>DARKTISP_DATA_ENCRYPTION_KEY=</code> with the two lines that <code>keygen</code> printed. Save the file, then run:</p>
+<pre>python dark-tisp.py seed
+python dark-tisp.py start
+python dark-tisp.py open</pre>
+
+<h2>9. Keep it safe</h2>
+<ul>
+<li>Keep the file <code>.env</code> private, and keep a copy of it. The encrypted data cannot be read without its keys.</li>
+<li>To back up the tool, stop it and copy <code>.env</code> and <code>darktisp.db</code>.</li>
+<li>Only your own computer can connect to the tool. Set up HTTPS before you let others connect.</li>
+</ul>
+
+<h2>10. Remove the tool</h2>
+<ol>
+<li>Run <code>python dark-tisp.py stop</code>.</li>
+<li>Delete the <b>DARK-TISP</b> folder. This also deletes its data.</li>
+<li>Delete the DARK-TISP entries in Aegis.</li>
+</ol>
+</body></html>

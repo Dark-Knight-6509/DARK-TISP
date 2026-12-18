@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DARK-TISP — Threat Intelligence Sharing Platform</title>
+  <link rel="stylesheet" href="/static/css/style.css?v={{ version }}" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"
+          crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+</head>
+<body>
+  <!-- ===== Login ===== -->
+  <section id="login-view" class="login-wrap">
+    <div class="login-card">
+      <h1 class="brand">🛡️ DARK-TISP</h1>
+      <p class="tagline">Secure Threat Intelligence Sharing Platform</p>
+      <p class="org-chip">{{ org }}</p>
+      <form id="login-form">
+        <label>Username<input type="text" id="username" autocomplete="username" required></label>
+        <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+        <label id="mfa-field" class="hidden">MFA Code
+          <input type="text" id="mfa_code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code from Aegis"></label>
+        <button type="submit">Sign in</button>
+        <p id="login-error" class="error"></p>
+      </form>
+      <form id="mfa-setup" class="hidden">
+        <h3>Set up MFA with Aegis</h3>
+        <ol class="steps">
+          <li>Open Aegis on your phone.</li>
+          <li>Tap <b>+</b>, then <b>Scan QR code</b>.</li>
+          <li>Save the entry and type its 6-digit code below.</li>
+        </ol>
+        <img id="mfa-qr" class="qr" alt="QR code for the Aegis app">
+        <p class="hint">Can't scan? Enter this key in Aegis: <code id="mfa-key"></code></p>
+        <label>Code from Aegis
+          <input type="text" id="mfa-setup-code" inputmode="numeric" autocomplete="one-time-code"
+                 maxlength="6" placeholder="6-digit code" required></label>
+        <button type="submit">Turn on MFA</button>
+        <button type="button" id="mfa-cancel" class="ghost">Back</button>
+        <p id="mfa-setup-error" class="error"></p>
+      </form>
+      <p class="hint">Demo accounts are created by <code>dark-tisp seed</code>.</p>
+    </div>
+  </section>
+
+  <!-- ===== Dashboard ===== -->
+  <section id="app-view" class="hidden">
+    <header class="topbar">
+      <div class="brand-sm">🛡️ DARK-TISP</div>
+      <nav class="tabs">
+        <button class="tab active" data-tab="overview">Overview</button>
+        <button class="tab" data-tab="indicators">Indicators</button>
+        <button class="tab" data-tab="analysis">Analysis</button>
+        <button class="tab" data-tab="sharing">Sharing</button>
+        <button class="tab admin-only hidden" data-tab="admin">Admin</button>
+      </nav>
+      <div class="user-box">
+        <span id="whoami"></span>
+        <button id="logout" class="ghost">Logout</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- Overview -->
+      <div class="panel" data-panel="overview">
+        <div class="cards" id="stat-cards"></div>
+        <div class="charts">
+          <div class="chart-box"><h3>Indicators by Type</h3><canvas id="chart-type"></canvas></div>
+          <div class="chart-box"><h3>TLP Distribution</h3><canvas id="chart-tlp"></canvas></div>
+          <div class="chart-box"><h3>Threat Severity</h3><canvas id="chart-threat"></canvas></div>
+          <div class="chart-box"><h3>Top Tags</h3><canvas id="chart-tags"></canvas></div>
+        </div>
+      </div>
+
+      <!-- Indicators -->
+      <div class="panel hidden" data-panel="indicators">
+        <div class="row">
+          <form id="ioc-form" class="ioc-form">
+            <h3>Submit Indicator</h3>
+            <input type="text" id="ioc-value" placeholder="IOC value (IP, domain, hash, URL, email...)" required>
+            <input type="text" id="ioc-desc" placeholder="Description">
+            <input type="text" id="ioc-tags" placeholder="tags (comma separated: apt,c2)">
+            <select id="ioc-tlp">
+              <option value="white">TLP:WHITE</option>
+              <option value="green">TLP:GREEN</option>
+              <option value="amber" selected>TLP:AMBER</option>
+              <option value="red">TLP:RED</option>
+            </select>
+            <label class="inline">Confidence <input type="range" id="ioc-conf" min="0" max="100" value="60"><span id="conf-val">60</span></label>
+            <button type="submit">Add Indicator</button>
+            <p id="ioc-msg" class="msg"></p>
+          </form>
+          <div class="search-box">
+            <input type="text" id="ioc-search" placeholder="Search indicators...">
+          </div>
+        </div>
+        <table class="data-table"><thead><tr>
+          <th>Type</th><th>Value</th><th>TLP</th><th>Conf</th><th>Score</th><th>Tags</th><th>Source</th>
+        </tr></thead><tbody id="ioc-rows"></tbody></table>
+      </div>
+
+      <!-- Analysis -->
+      <div class="panel hidden" data-panel="analysis">
+        <button id="run-analysis" class="primary">Run Automated Analysis</button>
+        <div id="analysis-summary" class="cards"></div>
+        <h3>Correlations</h3>
+        <table class="data-table"><thead><tr>
+          <th>Indicator A</th><th>Indicator B</th><th>Reason</th><th>Strength</th>
+        </tr></thead><tbody id="corr-rows"></tbody></table>
+      </div>
+
+      <!-- Sharing -->
+      <div class="panel hidden" data-panel="sharing">
+        <h3>Standards-based Export</h3>
+        <div class="btn-row">
+          <button data-export="stix">Download STIX 2.1 Bundle</button>
+          <button data-export="siem/splunk">Splunk Lookup (CSV)</button>
+          <button data-export="siem/suricata">Suricata/Snort Rules</button>
+        </div>
+        <h3>Connectors</h3>
+        <table class="data-table"><thead><tr>
+          <th>Connector</th><th>Installed</th><th>Configured</th><th>Action</th>
+        </tr></thead><tbody id="conn-rows"></tbody></table>
+        <p class="hint">TAXII 2.1 feed: <code id="taxii-url"></code></p>
+      </div>
+
+      <!-- Admin -->
+      <div class="panel hidden" data-panel="admin">
+        <div class="cards" id="mon-cards"></div>
+        <h3>Recent Activity (Audit Log)</h3>
+        <table class="data-table"><thead><tr>
+          <th>Time</th><th>User</th><th>Action</th><th>Resource</th><th>Severity</th>
+        </tr></thead><tbody id="audit-rows"></tbody></table>
+      </div>
+    </main>
+    <footer class="footer">DARK-TISP v{{ version }} · {{ org }} · Open-source Threat Intelligence Sharing Platform</footer>
+  </section>
+
+  <script>
+{% raw %}/* DARK-TISP dashboard client */
+(() => {
+  "use strict";
+  const TOKEN_KEY = "darktisp_token";
+  let charts = {};
+  let setupToken = "";   // only valid for the MFA setup calls; never stored
+
+  const $ = (sel) => document.querySelector(sel);
+  const token = () => localStorage.getItem(TOKEN_KEY);
+  const setToken = (t) => localStorage.setItem(TOKEN_KEY, t);
+  const clearToken = () => localStorage.removeItem(TOKEN_KEY);
+
+  async function api(path, opts = {}) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    if (token()) headers["Authorization"] = "Bearer " + token();
+    const res = await fetch(path, Object.assign({}, opts, { headers }));
+    if (res.status === 401) { showLogin(); throw new Error("unauthorized"); }
+    return res;
+  }
+
+  // ---------- Views ----------
+  function showLogin() {
+    clearToken();
+    setupToken = "";
+    $("#password").value = $("#mfa_code").value = $("#mfa-setup-code").value = "";
+    $("#mfa-qr").removeAttribute("src");
+    $("#mfa-key").textContent = "";
+    $("#mfa-field").classList.add("hidden");
+    $("#mfa-setup").classList.add("hidden");
+    $("#login-form").classList.remove("hidden");
+    $("#app-view").classList.add("hidden");
+    $("#login-view").classList.remove("hidden");
+  }
+  async function showApp() {
+    $("#login-view").classList.add("hidden");
+    $("#app-view").classList.remove("hidden");
+    const me = await (await api("/auth/me")).json();
+    $("#whoami").textContent = `${me.username} · ${me.role}`;
+    if (me.role === "admin") $(".admin-only").classList.remove("hidden");
+    loadOverview();
+  }
+
+  // ---------- Login ----------
+  $("#login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#login-error").textContent = "";
+    const body = {
+      username: $("#username").value,
+      password: $("#password").value,
+      mfa_code: $("#mfa_code").value || null,
+    };
+    const res = await fetch("/auth/login", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      $("#login-error").textContent = err.detail || "Login failed";
+      $("#mfa_code").value = "";
+      return;
+    }
+    const data = await res.json();
+    if (data.mfa_setup_required) { startMfaSetup(data.setup_token); return; }
+    if (data.mfa_required) {
+      $("#mfa-field").classList.remove("hidden");
+      $("#login-error").textContent = "Enter the 6-digit code from Aegis.";
+      $("#mfa_code").focus();
+      return;
+    }
+    setToken(data.access_token);
+    showApp();
+  });
+
+  // A code belongs to one account: forget it when the user name changes.
+  $("#username").addEventListener("input", () => {
+    $("#mfa_code").value = "";
+    $("#mfa-field").classList.add("hidden");
+  });
+
+  // ---------- First sign-in: MFA setup ----------
+  const setupCall = (path, body) => fetch(path, {
+    method: "POST", body: body && JSON.stringify(body),
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + setupToken },
+  });
+
+  async function startMfaSetup(t) {
+    setupToken = t;
+    const res = await setupCall("/auth/mfa/setup");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { $("#login-error").textContent = data.detail || "MFA setup failed"; return; }
+    $("#mfa-qr").src = "data:image/png;base64," + data.qr_png_base64;
+    $("#mfa-key").textContent = data.secret.match(/.{1,4}/g).join(" ");
+    $("#mfa-setup-error").textContent = "";
+    $("#login-form").classList.add("hidden");
+    $("#mfa-setup").classList.remove("hidden");
+    $("#mfa-setup-code").focus();
+  }
+
+  $("#mfa-setup").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#mfa-setup-error").textContent = "";
+    const res = await setupCall("/auth/mfa/enable", { code: $("#mfa-setup-code").value });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {           // setup token expired
+      showLogin();
+      $("#login-error").textContent = "Setup took too long. Sign in again for a new QR code.";
+      return;
+    }
+    if (!res.ok) {
+      $("#mfa-setup-error").textContent = data.detail || "Could not turn on MFA";
+      $("#mfa-setup-code").value = "";
+      return;
+    }
+    setToken(data.access_token);
+    showApp();
+  });
+
+  $("#mfa-cancel").addEventListener("click", showLogin);
+
+  $("#logout").addEventListener("click", showLogin);
+
+  // ---------- Tabs ----------
+  document.querySelectorAll(".tab").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const name = tab.dataset.tab;
+      document.querySelectorAll(".panel").forEach((p) =>
+        p.classList.toggle("hidden", p.dataset.panel !== name));
+      ({ overview: loadOverview, indicators: loadIndicators,
+         analysis: () => {}, sharing: loadSharing, admin: loadAdmin }[name] || (() => {}))();
+    });
+  });
+
+  // ---------- Overview ----------
+  function card(num, lbl, cls = "") {
+    return `<div class="card ${cls}"><div class="num">${num}</div><div class="lbl">${lbl}</div></div>`;
+  }
+  const PALETTE = ["#5b8cff", "#8a5bff", "#37d39b", "#ffbf47", "#ff5c7a", "#47c6ff", "#c08bff", "#9fb0e0"];
+
+  function drawChart(id, type, labels, data, colors) {
+    if (charts[id]) charts[id].destroy();
+    const ctx = document.getElementById(id);
+    if (!ctx) return;
+    charts[id] = new Chart(ctx, {
+      type,
+      data: { labels, datasets: [{ data, backgroundColor: colors || PALETTE, borderWidth: 0 }] },
+      options: {
+        plugins: { legend: { labels: { color: "#8b96bd" }, display: type !== "bar" } },
+        scales: type === "bar" ? {
+          x: { ticks: { color: "#8b96bd" }, grid: { color: "#283255" } },
+          y: { ticks: { color: "#8b96bd" }, grid: { color: "#283255" } },
+        } : {},
+      },
+    });
+  }
+
+  async function loadOverview() {
+    const s = await (await api("/analysis/stats")).json();
+    $("#stat-cards").innerHTML =
+      card(s.total_indicators, "Indicators") +
+      card(s.total_events, "Events") +
+      card(s.high_threat_count, "High Threat", "alert") +
+      card(Object.keys(s.by_type).length, "IOC Types", "ok");
+    drawChart("chart-type", "doughnut", Object.keys(s.by_type), Object.values(s.by_type));
+    const tlpColors = { white: "#e6ebff", green: "#37d39b", amber: "#ffbf47", red: "#ff5c7a" };
+    drawChart("chart-tlp", "doughnut", Object.keys(s.by_tlp), Object.values(s.by_tlp),
+      Object.keys(s.by_tlp).map((k) => tlpColors[k] || "#5b8cff"));
+    drawChart("chart-threat", "bar", Object.keys(s.threat_buckets), Object.values(s.threat_buckets),
+      ["#8b96bd", "#ffbf47", "#ff5c7a"]);
+    drawChart("chart-tags", "bar", Object.keys(s.top_tags), Object.values(s.top_tags));
+  }
+
+  // ---------- Indicators ----------
+  function scoreCls(v) { return v >= 70 ? "score-high" : v >= 40 ? "score-med" : "score-low"; }
+  function tlpPill(t) { return `<span class="pill tlp-${t}">${t.toUpperCase()}</span>`; }
+
+  async function loadIndicators(q = "") {
+    const res = await api("/indicators" + (q ? "?q=" + encodeURIComponent(q) : ""));
+    const rows = await res.json();
+    $("#ioc-rows").innerHTML = rows.map((r) => `<tr>
+      <td>${r.type}</td><td>${r.value}</td><td>${tlpPill(r.tlp)}</td>
+      <td>${r.confidence}</td><td class="${scoreCls(r.threat_score)}">${r.threat_score}</td>
+      <td>${(r.tags || []).join(", ")}</td><td>${r.source_org}</td></tr>`).join("");
+  }
+
+  $("#ioc-conf").addEventListener("input", (e) => { $("#conf-val").textContent = e.target.value; });
+  $("#ioc-search").addEventListener("input", (e) => loadIndicators(e.target.value));
+
+  $("#ioc-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const body = {
+      value: $("#ioc-value").value,
+      description: $("#ioc-desc").value,
+      tags: $("#ioc-tags").value.split(",").map((s) => s.trim()).filter(Boolean),
+      tlp: $("#ioc-tlp").value,
+      confidence: parseInt($("#ioc-conf").value, 10),
+    };
+    const res = await api("/indicators", { method: "POST", body: JSON.stringify(body) });
+    if (res.ok) {
+      $("#ioc-msg").textContent = "Indicator added.";
+      $("#ioc-form").reset(); $("#conf-val").textContent = "60";
+      loadIndicators();
+    } else {
+      const err = await res.json().catch(() => ({}));
+      $("#ioc-msg").textContent = err.detail || "Error (need contributor role?)";
+    }
+  });
+
+  // ---------- Analysis ----------
+  $("#run-analysis").addEventListener("click", async () => {
+    const res = await api("/analysis/report");
+    if (!res.ok) { $("#corr-rows").innerHTML = "<tr><td colspan=4>Analyst role required.</td></tr>"; return; }
+    const r = await res.json();
+    $("#analysis-summary").innerHTML =
+      card(r.total_indicators, "Analyzed") +
+      card(r.correlations.length, "Correlations", "ok") +
+      card(r.high_threat.length, "High Threat", "alert") +
+      card(Object.keys(r.top_tags).length, "Distinct Tags");
+    $("#corr-rows").innerHTML = r.correlations.length
+      ? r.correlations.map((c) => `<tr><td>${c.indicator_a}</td><td>${c.indicator_b}</td>
+          <td>${c.reason}</td><td>${c.strength}</td></tr>`).join("")
+      : "<tr><td colspan=4>No correlations found yet.</td></tr>";
+  });
+
+  // ---------- Sharing ----------
+  async function loadSharing() {
+    $("#taxii-url").textContent = location.origin + "/taxii2/api/collections/dark-tisp-shared/objects/";
+    const res = await api("/share/connectors");
+    const conns = await res.json();
+    $("#conn-rows").innerHTML = Object.entries(conns).map(([k, v]) => `<tr>
+      <td>${k}</td><td>${v.installed ? "✅" : "—"}</td><td>${v.configured ? "✅" : "—"}</td>
+      <td>${["misp","opencti","thehive","elastic"].includes(k)
+        ? `<button class="ghost push-btn" data-target="${k}">Push</button>` : "—"}</td></tr>`).join("");
+    document.querySelectorAll(".push-btn").forEach((b) => b.addEventListener("click", async () => {
+      const res = await api("/share/push/" + b.dataset.target, { method: "POST" });
+      const d = await res.json().catch(() => ({}));
+      alert(res.ok ? `Pushed ${d.pushed} indicators to ${d.target}` : (d.detail || "Push failed"));
+    }));
+  }
+
+  document.querySelectorAll("[data-export]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const path = "/share/" + btn.dataset.export;
+      const res = await api(path);
+      if (!res.ok) { alert("Export failed (analyst role required)"); return; }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dark-tisp-" + btn.dataset.export.replace("/", "-") +
+        (btn.dataset.export === "stix" ? ".json" : btn.dataset.export.includes("suricata") ? ".rules" : ".csv");
+      a.click(); URL.revokeObjectURL(url);
+    });
+  });
+
+  // ---------- Admin ----------
+  async function loadAdmin() {
+    const mon = await (await api("/admin/monitoring")).json();
+    $("#mon-cards").innerHTML =
+      card(mon.events, "Events (24h)") +
+      card(mon.failed_logins, "Failed Logins", mon.failed_logins ? "alert" : "") +
+      card(mon.alerts, "Alerts", mon.alerts ? "alert" : "ok") +
+      card(mon.warnings, "Warnings");
+    const audit = await (await api("/admin/audit?limit=50")).json();
+    $("#audit-rows").innerHTML = audit.map((a) => `<tr>
+      <td>${new Date(a.timestamp).toLocaleString()}</td><td>${a.username}</td>
+      <td>${a.action}</td><td>${a.resource}</td>
+      <td><span class="pill tlp-${a.severity === 'alert' ? 'red' : a.severity === 'warn' ? 'amber' : 'green'}">${a.severity}</span></td></tr>`).join("");
+  }
+
+  // ---------- Boot ----------
+  if (token()) { showApp().catch(showLogin); } else { showLogin(); }
+})();
+{% endraw %}</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# DARK-TISP OPTIONAL integration connectors.
+# Install only the connectors you need to bridge to external platforms.
+# These are NOT required to run the standalone DARK-TISP core.
+
+pymisp==2.5.6              # MISP connector
+pycti==6.4.9              # OpenCTI connector
+thehive4py==2.0.0b8       # TheHive / Cortex connector
+elasticsearch==8.17.0     # Elastic Stack (ELK) connector
+taxii2-client==2.3.0      # TAXII 2.1 client (remote TAXII servers)

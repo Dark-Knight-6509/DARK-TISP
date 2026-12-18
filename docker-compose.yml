@@ -1,0 +1,59 @@
+# DARK-TISP core stack.
+#   docker compose up --build
+# Dashboard: http://localhost:8080/ui
+#
+# This runs the standalone DARK-TISP platform with a PostgreSQL backend.
+# External CTI platforms (MISP, OpenCTI, TheHive, ELK) live in
+# docker-compose.integrations.yml and are joined on demand.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: darktisp
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-prod}
+      POSTGRES_DB: darktisp
+    volumes:
+      - darktisp-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U darktisp"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [darktisp]
+
+  dark-tisp:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DARKTISP_ENV: production
+      DARKTISP_DATABASE_URL: postgresql+psycopg://darktisp:${POSTGRES_PASSWORD:-change-me-in-prod}@db:5432/darktisp
+      DARKTISP_JWT_SECRET: ${DARKTISP_JWT_SECRET:?set in .env}
+      DARKTISP_DATA_ENCRYPTION_KEY: ${DARKTISP_DATA_ENCRYPTION_KEY:?set in .env}
+      DARKTISP_ORG_NAME: ${DARKTISP_ORG_NAME:-DARK-TISP-Demo}
+      DARKTISP_REQUIRE_MFA: ${DARKTISP_REQUIRE_MFA:-false}
+    ports:
+      - "8080:8080"
+    networks: [darktisp]
+
+  # TLS terminator / reverse proxy (enables HTTPS for data-in-transit).
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [dark-tisp]
+    ports:
+      - "443:443"
+      - "80:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    networks: [darktisp]
+    profiles: ["tls"]
+
+volumes:
+  darktisp-db:
+  caddy-data:
+
+networks:
+  darktisp:
+    driver: bridge

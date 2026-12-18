@@ -1,0 +1,21 @@
+# DARK-TISP reverse proxy — terminates TLS (data-in-transit protection).
+# Replace :443 with your domain for automatic Let's Encrypt certificates, e.g.:
+#   tisp.example.org {
+#       reverse_proxy dark-tisp:8080
+#   }
+:443 {
+	tls internal
+	encode gzip
+	reverse_proxy dark-tisp:8080
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+	}
+}
+
+:80 {
+	redir https://{host}{uri} permanent
+}

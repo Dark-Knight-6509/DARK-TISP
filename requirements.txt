@@ -1,0 +1,19 @@
+# DARK-TISP core runtime dependencies (standalone platform)
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+sqlalchemy>=2.0.43
+pydantic>=2.14.4
+pydantic-settings>=2.7.0
+email-validator>=2.2.0
+passlib==1.7.4
+PyJWT==2.10.1
+pyotp==2.9.0
+qrcode[pil]==8.0
+cryptography==44.0.0
+jinja2==3.1.5
+python-multipart==0.0.20
+python-dateutil==2.9.0.post0
+stix2==3.0.1
+requests==2.32.3
+# PostgreSQL driver (used by docker-compose; SQLite works with no extra driver)
+psycopg[binary]>=3.2.10
